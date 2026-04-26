@@ -1,29 +1,38 @@
-"""FDA briefing PDF discovery + text extraction (skeleton).
+"""FDA briefing PDF discovery + text extraction.
 
-Day 1: skeleton only. Day 2-3 fills in:
-  - find_briefing_pdfs(meeting): scan AdComm meeting page HTML for PDF links
-    matching FDA-prepared / sponsor briefing patterns.
-  - download_pdf(url): HTTP GET → data/briefing_pdf/<meeting_id>/<basename>.pdf
-  - extract_text(pdf_path): pdfminer.six → cached text; LLM OCR fallback for
-    scanned PDFs (Day 4+).
-  - section_anchors(text): identify Background / Safety / Efficacy /
-    Data Quality / Precedent sections to feed 4-axis concern density LLM.
-
-Day 1 stub keeps signatures so resume.py can detect manifest absence and
-report the right next-action.
+Day 1 stub: anchor regex + role classifier helpers.
+Day 2 added: find_briefing_pdfs(meeting_url) live discovery.
+Day 3 will add: download_pdf, extract_text (pdfminer.six), OCR fallback.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
-from dataclasses import dataclass
+import sys
+import time
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from urllib.parse import urljoin
+
+import httpx
+from bs4 import BeautifulSoup
 
 from . import manifest as M
+
+_COORD_SHARED = Path("D:/vscode/portfolio-coordination/shared-utils")
+if str(_COORD_SHARED) not in sys.path:
+    sys.path.insert(0, str(_COORD_SHARED))
+
+from shared_utils.atomic_io import atomic_write_bytes  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PDF_DIR = REPO_ROOT / "data" / "briefing_pdf"
 PARSED_CACHE = REPO_ROOT / "data" / "cache" / "parsed"
+
+FDA_BASE = "https://www.fda.gov"
+USER_AGENT = "fda-adcomm-briefing-llm research / contact: fawkes4700@gmail.com"
+DEFAULT_RATE_SLEEP_SEC = 0.7
 
 BRIEFING_LINK_PATTERNS = [
     re.compile(r"briefing\s*(document|materials|package)?", re.I),
@@ -52,20 +61,133 @@ class BriefingDoc:
     status: str = "discovered"
 
 
-def find_briefing_pdfs_stub(meeting_url: str) -> list[BriefingDoc]:
-    """Stub — Day 2-3 fills in. Returns empty list for Day 1 sanity."""
-    return []
+def _http_client() -> httpx.Client:
+    return httpx.Client(
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"},
+        timeout=30.0,
+        follow_redirects=True,
+    )
+
+
+def _link_context(a) -> str:
+    """Return descriptive text near a media link.
+
+    FDA pages put the link description in either the anchor itself, the
+    surrounding `<li>` / `<p>`, or a preceding label (e.g. bold span).
+    We collect a window of nearby text to feed `classify_role`.
+    """
+    text = a.get_text(" ", strip=True) or ""
+    parent = a.parent
+    parent_text = parent.get_text(" ", strip=True) if parent else ""
+    prev = a.find_previous(string=True)
+    prev_text = str(prev).strip() if prev else ""
+    return " | ".join(filter(None, [text, parent_text[:300], prev_text[:120]]))
 
 
 def classify_role(filename: str, link_text: str) -> str:
     s = f"{filename} {link_text}".lower()
-    if "sponsor" in s or "applicant" in s:
+    if "sponsor" in s or "applicant" in s or "company" in s:
         return "sponsor"
-    if "fda" in s or "staff" in s or "agency" in s:
+    if "fda briefing" in s or "fda staff" in s or "agency briefing" in s:
         return "fda_prepared"
     if "briefing" in s:
         return "joint"
     return "unknown"
+
+
+def find_briefing_pdfs(client: httpx.Client, meeting_url: str, meeting_id: str) -> list[BriefingDoc]:
+    """Scan a meeting announcement page for `/media/<id>/download` links and
+    classify each as FDA-prepared / sponsor / joint / unknown briefing.
+    """
+    try:
+        resp = client.get(meeting_url)
+    except httpx.RequestError:
+        return []
+    if resp.status_code != 200:
+        return []
+    soup = BeautifulSoup(resp.text, "lxml")
+    out: list[BriefingDoc] = []
+    seen: set[str] = set()
+    for a in soup.select("a[href]"):
+        href = a.get("href", "")
+        if "/media/" not in href.lower() or "/download" not in href.lower():
+            continue
+        full = urljoin(FDA_BASE, href).split("?")[0].split("#")[0]
+        if full in seen:
+            continue
+        seen.add(full)
+        ctx = _link_context(a)
+        if "briefing" not in ctx.lower():
+            continue  # require explicit briefing keyword to retain
+        role = classify_role(full, ctx)
+        out.append(BriefingDoc(
+            meeting_id=meeting_id,
+            role=role,
+            pdf_url=full,
+            status="discovered",
+        ))
+    return out
+
+
+def download_pdf(
+    client: httpx.Client,
+    doc: BriefingDoc,
+    *,
+    overwrite: bool = False,
+) -> BriefingDoc:
+    """Download `doc.pdf_url` to data/briefing_pdf/<meeting_id>/<hash>.pdf.
+
+    Idempotent: skips download if local file exists and overwrite=False.
+    """
+    PDF_DIR.mkdir(parents=True, exist_ok=True)
+    meeting_dir = PDF_DIR / doc.meeting_id
+    meeting_dir.mkdir(parents=True, exist_ok=True)
+    url_hash = hashlib.sha1(doc.pdf_url.encode("utf-8")).hexdigest()[:12]
+    local = meeting_dir / f"{doc.role}_{url_hash}.pdf"
+    if local.exists() and not overwrite:
+        doc.local_path = str(local)
+        doc.status = "cached"
+        return doc
+    try:
+        resp = client.get(doc.pdf_url)
+    except httpx.RequestError as e:
+        doc.status = f"error:{type(e).__name__}"
+        return doc
+    if resp.status_code != 200:
+        doc.status = f"http:{resp.status_code}"
+        return doc
+    if not resp.content[:4].startswith(b"%PDF") and "pdf" not in resp.headers.get("content-type", "").lower():
+        doc.status = "non_pdf_response"
+        return doc
+    atomic_write_bytes(local, resp.content)
+    doc.local_path = str(local)
+    doc.status = "downloaded"
+    return doc
+
+
+def discover_briefings_for_meetings(meeting_records: list[dict], limit: int | None = None, sleep_sec: float = DEFAULT_RATE_SLEEP_SEC) -> list[BriefingDoc]:
+    """Run find_briefing_pdfs across calendar manifest entries.
+
+    Logs each discovered briefing to manifest_briefing_fetch.jsonl with
+    status='discovered' (no download yet — Day 3 turns this into 'cached').
+    """
+    out: list[BriefingDoc] = []
+    M.ensure_data_dir()
+    PDF_DIR.mkdir(parents=True, exist_ok=True)
+    with _http_client() as c:
+        for i, r in enumerate(meeting_records):
+            if limit is not None and i >= limit:
+                break
+            mid = r.get("meeting_id") or f"undated-{i}"
+            url = r.get("page_url")
+            if not url:
+                continue
+            docs = find_briefing_pdfs(c, url, mid)
+            for d in docs:
+                M.append_jsonl("briefing_fetch", asdict(d))
+            out.extend(docs)
+            time.sleep(sleep_sec)
+    return out
 
 
 def text_hash_path(meeting_id: str, role: str) -> Path:
