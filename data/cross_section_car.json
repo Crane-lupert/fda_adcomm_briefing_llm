@@ -1,0 +1,112 @@
+{
+  "n_events": 20,
+  "n_with_car": 8,
+  "spread_summary": {
+    "n_low": 0,
+    "n_high": 8,
+    "mean_low": null,
+    "mean_high": null,
+    "spread": null,
+    "t_stat": null,
+    "trigger2_pass": false,
+    "note": "insufficient data on at least one side"
+  },
+  "events": [
+    {
+      "meeting_id": "2023-01-09-dermatologic-and-ophthalmic-drugs-advisory-committee-january-9-2023-d",
+      "meeting_date": "2023-01-09",
+      "drug_name": "EYLEA",
+      "sponsor_name": "Regeneron Pharmaceuticals, Inc.",
+      "ticker": "REGN",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -4.412,
+      "xbi_ret_pct": 7.789,
+      "car_vs_xbi_pct": -12.201
+    },
+    {
+      "meeting_id": "2023-02-09-oncologic-drugs-advisory-committee-february-9-2023-meeting-of-t",
+      "meeting_date": "2023-02-09",
+      "drug_name": "Jemperli",
+      "sponsor_name": "GSK (GlaxoSmithKline LLC)",
+      "ticker": "GSK",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 3.461,
+      "xbi_ret_pct": -4.989,
+      "car_vs_xbi_pct": 8.45
+    },
+    {
+      "meeting_id": "2023-02-15-anesthetic-and-analgesic-drug-products-advisory-committee-february-15",
+      "meeting_date": "2023-02-15",
+      "drug_name": "Narcan Nasal Spray",
+      "sponsor_name": "Emergent BioSolutions, Inc.",
+      "ticker": "EBS",
+      "concern_label": "high",
+      "vote_outcome": "yes",
+      "car_vs_spy_pct": 25.75,
+      "xbi_ret_pct": 0.825,
+      "car_vs_xbi_pct": 24.925
+    },
+    {
+      "meeting_id": "2023-04-28-oncologic-drugs-advisory-committee-april-28-2023-meeting-of-the",
+      "meeting_date": "2023-04-28",
+      "drug_name": "Lynparza",
+      "sponsor_name": "AstraZeneca",
+      "ticker": "AZN",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -0.492,
+      "xbi_ret_pct": 2.45,
+      "car_vs_xbi_pct": -2.942
+    },
+    {
+      "meeting_id": "2023-06-28-endocrinologic-and-metabolic-drugs-advisory-committee-june-28-2023-me",
+      "meeting_date": "2023-06-28",
+      "drug_name": "Palovarotene",
+      "sponsor_name": "Ipsen Biopharmaceuticals, Inc.",
+      "ticker": "IPSEY",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 4.357,
+      "xbi_ret_pct": -4.215,
+      "car_vs_xbi_pct": 8.572
+    },
+    {
+      "meeting_id": "2023-09-13-cardiovascular-and-renal-drugs-advisory-committee-september-13-2023-c",
+      "meeting_date": "2023-09-13",
+      "drug_name": "Onpattro",
+      "sponsor_name": "Alnylam Pharmaceuticals, Inc.",
+      "ticker": "ALNY",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -10.684,
+      "xbi_ret_pct": -3.568,
+      "car_vs_xbi_pct": -7.116
+    },
+    {
+      "meeting_id": "2023-10-05-oncologic-drugs-advisory-committee-october-5-2023-meeting-of-th",
+      "meeting_date": "2023-10-05",
+      "drug_name": "LUMAKRAS",
+      "sponsor_name": "Amgen, Inc.",
+      "ticker": "AMGN",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -0.725,
+      "xbi_ret_pct": -1.26,
+      "car_vs_xbi_pct": 0.535
+    },
+    {
+      "meeting_id": "2024-09-26-oncologic-drugs-advisory-committee-september-26-2024-meeting-of",
+      "meeting_date": "2024-09-26",
+      "drug_name": "Opdivo",
+      "sponsor_name": "Bristol-Myers Squibb",
+      "ticker": "BMY",
+      "concern_label": "high",
+      "vote_outcome": "split",
+      "car_vs_spy_pct": 6.998,
+      "xbi_ret_pct": -3.568,
+      "car_vs_xbi_pct": 10.566
+    }
+  ]
+}
