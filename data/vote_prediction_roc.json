@@ -1,0 +1,14 @@
+{
+  "n_concern_labeled": 5,
+  "n_vote_labeled": 9,
+  "n_intersection": 1,
+  "confusion_table": {
+    "low_favorable": 0,
+    "low_unfavorable": 0,
+    "high_favorable": 1,
+    "high_unfavorable": 0
+  },
+  "roc_auc": null,
+  "trigger1_pass_06": false,
+  "trigger1_decision": "MARGINAL or FAIL \u2014 consider negative writeup mode"
+}

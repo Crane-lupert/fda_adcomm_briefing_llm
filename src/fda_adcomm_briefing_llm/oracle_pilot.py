@@ -313,5 +313,148 @@ def run_dispatch_and_kappa(client) -> dict[str, Any]:
     return payload
 
 
+# ----------------------------------------------------------------------------
+# Phase 1 Day 8-9 — full-sample 2-axis dispatch (binary concern_density)
+# ----------------------------------------------------------------------------
+
+PHASE1_FULL_DIR = Path(__file__).resolve().parents[2] / "data" / "cache" / "phase1_full_responses"
+
+PHASE1_PROMPT = (
+    "You are an FDA Advisory Committee briefing-document classifier.\n"
+    "Task: classify the overall concern density of the briefing as ONE label.\n"
+    "Return strict JSON only. No commentary.\n\n"
+    'LABEL "low": briefing is mostly factual, hedging phrases rare, no major flagged limitations.\n'
+    'LABEL "high": briefing contains repeated concern markers, hedging, flagged endpoint shortfalls or safety signals.\n\n'
+    'Output schema: {"concern": "<low|high>", "evidence": "<one sentence quote>"}\n\n'
+    "BRIEFING TEXT (first 60k chars):\n"
+    "<<<\n{text}\n>>>\n\n"
+    "JSON:"
+)
+
+
+def _phase1_parse(content: str) -> str:
+    """Return 'low' / 'high' / '' from model JSON output."""
+    s = content.strip()
+    if s.startswith("```"):
+        s = s.split("```", 2)[1]
+        if s.startswith("json"):
+            s = s[4:]
+        s = s.strip().rstrip("`").strip()
+    try:
+        parsed = json.loads(s)
+    except (json.JSONDecodeError, ValueError):
+        return ""
+    v = str(parsed.get("concern", "")).lower().strip()
+    if v in ("low", "high"):
+        return v
+    return ""
+
+
+def phase1_full_dispatch(client, *, models: tuple[str, ...] = (
+    "anthropic/claude-sonnet-4-6",
+    "meta-llama/llama-3.3-70b-instruct",
+    "google/gemma-2-27b-it",
+), max_briefings: int | None = None, max_text_chars: int = 60_000) -> dict[str, Any]:
+    """Phase 1 Day 8: dispatch 2-axis prompt across full parsed corpus.
+
+    Idempotent — caches per-call response to PHASE1_FULL_DIR.
+    """
+    PHASE1_FULL_DIR.mkdir(parents=True, exist_ok=True)
+    bf = M.read_jsonl("briefing_fetch")
+    parsed = [r for r in bf if r.get("status") in ("parsed", "parsed_cached") and r.get("text_chars", 0) >= 5000]
+    if max_briefings is not None:
+        parsed = parsed[:max_briefings]
+
+    total_cost = 0.0
+    labels: dict[str, dict[str, str]] = {}
+    n_labeled = 0
+    n_skipped = 0
+
+    for r in parsed:
+        mid = r["meeting_id"]
+        # Stable per-briefing key — meeting_id alone is not unique because
+        # multiple briefings can share the same meeting. Append role + url-hash.
+        import hashlib
+        url_hash = hashlib.sha1(r["pdf_url"].encode("utf-8")).hexdigest()[:10]
+        bkey = f"{mid}__{r.get('role','unknown')}__{url_hash}"
+        labels[bkey] = {}
+        text_path = r.get("parsed_path")
+        if not text_path or not Path(text_path).exists():
+            n_skipped += 1
+            continue
+        text = Path(text_path).read_text(encoding="utf-8", errors="ignore")[:max_text_chars]
+        prompt = PHASE1_PROMPT.replace("{text}", text)
+
+        for model in models:
+            cache_key = f"{bkey}__{model.replace('/', '_')}.json"
+            cache_path = PHASE1_FULL_DIR / cache_key
+            if cache_path.exists() and cache_path.stat().st_size > 0:
+                try:
+                    cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                    label = cached.get("label", "")
+                    if label:
+                        labels[bkey][model] = label
+                        continue
+                except (json.JSONDecodeError, ValueError):
+                    pass
+            try:
+                resp = client.complete(model=model, prompt=prompt, max_tokens=120, temperature=0.0)
+            except Exception as e:
+                cache_path.write_text(json.dumps({"error": str(e)[:200]}), encoding="utf-8")
+                continue
+            content = resp.get("choices", [{}])[0].get("message", {}).get("content", "")
+            cost = float(resp.get("usage", {}).get("cost", 0))
+            total_cost += cost
+            label = _phase1_parse(content)
+            cache_path.write_text(json.dumps({"label": label, "raw": content, "cost": cost}), encoding="utf-8")
+            if label:
+                labels[bkey][model] = label
+
+        if labels[bkey]:
+            n_labeled += 1
+
+    return {
+        "n_briefings": len(parsed),
+        "n_labeled": n_labeled,
+        "n_skipped": n_skipped,
+        "total_cost_usd": round(total_cost, 4),
+        "labels": labels,
+    }
+
+
+def phase1_majority_vote(labels: dict[str, dict[str, str]]) -> dict[str, str]:
+    """Per-briefing majority vote of 3-vendor labels."""
+    out: dict[str, str] = {}
+    for bkey, by_model in labels.items():
+        votes = list(by_model.values())
+        if not votes:
+            continue
+        out[bkey] = max(set(votes), key=votes.count)
+    return out
+
+
+def phase1_replication_check(labels: dict[str, dict[str, str]]) -> dict[str, Any]:
+    """Cross-LLM replication: for each briefing, count how many vendors agree
+    with the majority. trigger #3 PASS if >=2/3 agreement on >=80% of briefings."""
+    matched = 0
+    total = 0
+    for bkey, by_model in labels.items():
+        if len(by_model) < 2:
+            continue
+        votes = list(by_model.values())
+        majority = max(set(votes), key=votes.count)
+        agree = sum(1 for v in votes if v == majority)
+        if agree >= 2:
+            matched += 1
+        total += 1
+    rate = matched / total if total else 0.0
+    return {
+        "n_briefings_with_3vendors": total,
+        "n_with_majority_2of3": matched,
+        "rate": round(rate, 4),
+        "trigger3_pass_at_80pct": rate >= 0.80,
+    }
+
+
 if __name__ == "__main__":
     print(json.dumps(setup(), indent=2, default=str))
