@@ -56,9 +56,19 @@ def _client() -> httpx.Client:
 
 
 def _strip_wayback(url: str) -> str:
-    """Remove the `web.archive.org/web/<ts>/` prefix to get the original URL."""
+    """Remove the `web.archive.org/web/<ts>/` prefix to get the original URL.
+
+    Also handles the path-only rewritten form (`/web/<ts>/<orig>`) that
+    Wayback emits for relative links inside cached pages.
+    """
     m = re.match(r"https?://web\.archive\.org/web/\d+[a-z_]*/(.+)", url)
-    return m.group(1) if m else url
+    if m:
+        return m.group(1)
+    m = re.match(r"/web/\d+[a-z_]*/(.+)", url)
+    if m:
+        inner = m.group(1)
+        return inner if inner.startswith("http") else "https://" + inner.lstrip("/")
+    return url
 
 
 def extract_wayback_year_links(client: httpx.Client, ac_slug: str, *, category: str = "drug") -> list[tuple[int, str]]:

@@ -95,38 +95,121 @@ def classify_role(filename: str, link_text: str) -> str:
     return "unknown"
 
 
-def find_briefing_pdfs(client: httpx.Client, meeting_url: str, meeting_id: str) -> list[BriefingDoc]:
-    """Scan a meeting announcement page for `/media/<id>/download` links and
-    classify each as FDA-prepared / sponsor / joint / unknown briefing.
+def _extract_briefing_links(html: str, base_for_relative: str) -> list[tuple[str, str]]:
+    """Return (pdf_url, link_context) for each briefing PDF link in `html`.
+
+    Supports both live FDA pages (relative `/media/<id>/download`) and
+    Wayback-cached pages (rewritten `web.archive.org/web/<ts>/.../media/...`).
     """
+    soup = BeautifulSoup(html, "lxml")
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for a in soup.select("a[href]"):
+        href = a.get("href", "")
+        # Strip Wayback prefix for canonical comparison; preserve original
+        # for the actual download URL (Wayback serves PDFs reliably).
+        canonical = href
+        m = re.match(r"https?://web\.archive\.org/web/\d+[a-z_]*/(.+)", href)
+        if m:
+            canonical = m.group(1)
+        if "/media/" not in canonical.lower() or "/download" not in canonical.lower():
+            continue
+        # Use canonical FDA URL for dedup, but keep the original (which may be
+        # the Wayback-prefixed form) for actual download.
+        canonical_full = urljoin(FDA_BASE, canonical).split("?")[0].split("#")[0]
+        if canonical_full in seen:
+            continue
+        seen.add(canonical_full)
+        ctx = _link_context(a)
+        if "briefing" not in ctx.lower():
+            continue
+        # Choose download URL: prefer the original (Wayback or live) since
+        # both serve the file. Live URLs are absolute via urljoin.
+        if href.startswith("http"):
+            download_url = href.split("?")[0].split("#")[0]
+        else:
+            download_url = urljoin(base_for_relative, href).split("?")[0].split("#")[0]
+        out.append((download_url, ctx))
+    return out
+
+
+def _fetch_briefings_from(client: httpx.Client, url: str, meeting_id: str) -> list[BriefingDoc]:
     try:
-        resp = client.get(meeting_url)
+        resp = client.get(url)
     except httpx.RequestError:
         return []
     if resp.status_code != 200:
         return []
-    soup = BeautifulSoup(resp.text, "lxml")
     out: list[BriefingDoc] = []
-    seen: set[str] = set()
-    for a in soup.select("a[href]"):
-        href = a.get("href", "")
-        if "/media/" not in href.lower() or "/download" not in href.lower():
-            continue
-        full = urljoin(FDA_BASE, href).split("?")[0].split("#")[0]
-        if full in seen:
-            continue
-        seen.add(full)
-        ctx = _link_context(a)
-        if "briefing" not in ctx.lower():
-            continue  # require explicit briefing keyword to retain
-        role = classify_role(full, ctx)
+    for download_url, ctx in _extract_briefing_links(resp.text, url):
         out.append(BriefingDoc(
             meeting_id=meeting_id,
-            role=role,
-            pdf_url=full,
+            role=classify_role(download_url, ctx),
+            pdf_url=download_url,
             status="discovered",
         ))
     return out
+
+
+def _wayback_lookup(client: httpx.Client, url: str, year_hint: str = "") -> str | None:
+    """Resolve `url` to its closest Wayback Machine snapshot URL.
+
+    Returns None if no snapshot exists. The Wayback availability API uses
+    `timestamp` as a YYYY[MM[DD...]] string indicating preferred date.
+    """
+    api = "https://archive.org/wayback/available"
+    params = {"url": url}
+    if year_hint:
+        params["timestamp"] = year_hint
+    try:
+        resp = client.get(api, params=params, timeout=15.0)
+    except httpx.RequestError:
+        return None
+    if resp.status_code != 200:
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    snap = data.get("archived_snapshots", {}).get("closest", {})
+    if not snap.get("available"):
+        return None
+    return snap.get("url")
+
+
+def find_briefing_pdfs(
+    client: httpx.Client,
+    meeting_url: str,
+    meeting_id: str,
+    *,
+    fallback_url: str | None = None,
+    year_hint: str = "",
+    use_wayback_fallback: bool = True,
+) -> list[BriefingDoc]:
+    """Scan a meeting announcement page for `/media/<id>/download` links.
+
+    Three-step fallback chain:
+      1. Try live `meeting_url`.
+      2. If empty, try `fallback_url` (typically the Wayback year-materials
+         page where the meeting was discovered — won't always have the
+         briefing PDFs but worth a quick check).
+      3. If still empty AND `use_wayback_fallback`, ask the Wayback Machine
+         availability API for a snapshot of `meeting_url` and parse that.
+    """
+    docs = _fetch_briefings_from(client, meeting_url, meeting_id)
+    if docs:
+        return docs
+    if fallback_url:
+        docs = _fetch_briefings_from(client, fallback_url, meeting_id)
+        if docs:
+            return docs
+    if use_wayback_fallback:
+        snap = _wayback_lookup(client, meeting_url, year_hint=year_hint)
+        if snap:
+            docs = _fetch_briefings_from(client, snap, meeting_id)
+            if docs:
+                return docs
+    return []
 
 
 def download_pdf(
@@ -168,8 +251,11 @@ def download_pdf(
 def discover_briefings_for_meetings(meeting_records: list[dict], limit: int | None = None, sleep_sec: float = DEFAULT_RATE_SLEEP_SEC) -> list[BriefingDoc]:
     """Run find_briefing_pdfs across calendar manifest entries.
 
+    Uses `discovered_at_url` as fallback when the canonical `page_url` is
+    a stale Wayback-derived FDA URL that 404s on live FDA today.
+
     Logs each discovered briefing to manifest_briefing_fetch.jsonl with
-    status='discovered' (no download yet — Day 3 turns this into 'cached').
+    status='discovered'.
     """
     out: list[BriefingDoc] = []
     M.ensure_data_dir()
@@ -182,7 +268,8 @@ def discover_briefings_for_meetings(meeting_records: list[dict], limit: int | No
             url = r.get("page_url")
             if not url:
                 continue
-            docs = find_briefing_pdfs(c, url, mid)
+            fallback = r.get("discovered_at_url") if r.get("source") == "wayback" else None
+            docs = find_briefing_pdfs(c, url, mid, fallback_url=fallback)
             for d in docs:
                 M.append_jsonl("briefing_fetch", asdict(d))
             out.extend(docs)
