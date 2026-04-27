@@ -187,6 +187,131 @@ def fetch_wayback_backfill(
     return out
 
 
+def extract_wayback_legacy_year_links(client: httpx.Client, ac_slug: str, *, category: str = "drug") -> list[tuple[int, str]]:
+    """Return [(year, wayback_url)] for legacy 2010-2015 archive pages.
+
+    Legacy URL form (pre-2016 FDA):
+      web.archive.org/web/<ts>/http://www.fda.gov/AdvisoryCommittees/CommitteesMeetingMaterials/<category>/<AC-CamelCase>/ucm<digit>.htm
+    These are linked from the same FDA-curated AC parent page that also has
+    the modern Wayback links (handled in extract_wayback_year_links).
+    """
+    if category == "drug":
+        candidates = [WAYBACK_PARENT_TEMPLATE_DRUG.format(slug=ac_slug),
+                      WAYBACK_PARENT_TEMPLATE_FALLBACK.format(slug=ac_slug)]
+    else:
+        candidates = [WAYBACK_PARENT_TEMPLATE_FALLBACK.format(slug=ac_slug)]
+    out: list[tuple[int, str]] = []
+    for parent in candidates:
+        try:
+            resp = client.get(parent)
+        except httpx.RequestError:
+            continue
+        if resp.status_code != 200:
+            continue
+        soup = BeautifulSoup(resp.text, "lxml")
+        for a in soup.select("a[href]"):
+            href = a.get("href", "")
+            text = a.get_text(" ", strip=True)
+            if "web.archive.org" not in href:
+                continue
+            yr_m = re.fullmatch(r"\b(20\d{2})\b", text.strip())
+            if not yr_m:
+                continue
+            year = int(yr_m.group(1))
+            # Legacy filter: archived URL contains '/AdvisoryCommittees/CommitteesMeetingMaterials/' AND ucm.htm.
+            inner = _strip_wayback(href)
+            if "/AdvisoryCommittees/CommitteesMeetingMaterials/" not in inner:
+                continue
+            if not re.search(r"ucm\d+\.htm", inner, re.I):
+                continue
+            if year < 2010 or year > 2015:
+                continue
+            out.append((year, href))
+        if out:
+            break
+    return out
+
+
+def fetch_wayback_legacy_year_meetings(
+    client: httpx.Client,
+    ac_slug: str,
+    year: int,
+    wayback_url: str,
+) -> list[AdCommMeeting]:
+    """Parse a legacy ucm<id>.htm year-materials Wayback page for meeting links.
+
+    Each meeting on these pages is itself a ucm<id>.htm whose anchor text
+    typically contains the meeting date (e.g. 'September 14, 2015 - Meeting
+    of the Oncologic Drugs Advisory Committee').
+    """
+    try:
+        resp = client.get(wayback_url)
+    except httpx.RequestError:
+        return []
+    if resp.status_code != 200:
+        return []
+    soup = BeautifulSoup(resp.text, "lxml")
+    meetings: list[AdCommMeeting] = []
+    for a in soup.select("a[href]"):
+        href = a.get("href", "")
+        text = a.get_text(" ", strip=True)
+        if not text or len(text) < 12:
+            continue
+        inner = _strip_wayback(href)
+        if "/AdvisoryCommittees/CommitteesMeetingMaterials/" not in inner:
+            continue
+        if not re.search(r"ucm\d+\.htm", inner, re.I):
+            continue
+        # Skip charter / roster / vacancies / non-meeting pages.
+        text_l = text.lower()
+        if any(k in text_l for k in ("charter", "roster", "vacanc", "subscribe", "directions",
+                                     "membership", "guidance", "meeting materials")):
+            continue
+        iso = _parse_meeting_date(text)
+        if not iso:
+            continue
+        # Validate year matches
+        if not iso.startswith(str(year)):
+            continue
+        meetings.append(AdCommMeeting(
+            meeting_id=_slug(f"{iso}-{ac_slug}-{text[:30]}"),
+            committee=ac_slug.replace("-", " "),
+            title=text,
+            meeting_date=iso,
+            page_url=inner,  # legacy FDA URL (likely 404 today)
+            discovered_at_url=wayback_url,
+        ))
+    return _dedup(meetings)
+
+
+def fetch_wayback_legacy_backfill(
+    ac_categories: tuple[str, ...] = ("drug", "biologics"),
+    sleep_sec: float = DEFAULT_RATE_SLEEP_SEC,
+) -> list[AdCommMeeting]:
+    """End-to-end legacy 2010-2015 Wayback backfill."""
+    M.ensure_data_dir()
+    out: list[AdCommMeeting] = []
+    with _client() as c:
+        discovered = discover_committees(c)
+        for category in ac_categories:
+            for slug, _url in discovered.get(category, []):
+                year_links = extract_wayback_legacy_year_links(c, slug, category=category)
+                time.sleep(sleep_sec)
+                for year, wb_url in year_links:
+                    meetings = fetch_wayback_legacy_year_meetings(c, slug, year, wb_url)
+                    for m in meetings:
+                        M.append_jsonl("calendar", {
+                            **m.to_record(),
+                            "ac_slug": slug,
+                            "ac_category": category,
+                            "year": year,
+                            "source": "wayback_legacy",
+                        })
+                    out.extend(meetings)
+                    time.sleep(sleep_sec)
+    return out
+
+
 if __name__ == "__main__":
     M.init_global()
     res = fetch_wayback_backfill()

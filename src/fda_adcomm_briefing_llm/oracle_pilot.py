@@ -118,10 +118,12 @@ def write_sample(records: list[dict], path: Path = ORACLE_SAMPLE_PATH) -> None:
         "n": len(records),
         "schema_version": "v1",
         "axis_definitions": AXIS_DEFINITIONS,
+        # Day 5 model swap (cost): Opus 4.7 -> Sonnet 4.6 / Llama / Gemma.
+        # 3-vendor diversity per Gate E (Anthropic + Meta + Google).
         "ensemble_models": [
-            "anthropic/claude-opus-4-7",
             "anthropic/claude-sonnet-4-6",
             "meta-llama/llama-3.3-70b-instruct",
+            "google/gemma-2-27b-it",
         ],
         "records": [
             {
@@ -164,9 +166,9 @@ def estimate_cost(n: int = 20) -> dict[str, Any]:
     per_call_in_tokens = 60_000 / 4  # ~15K tokens
     per_call_out_tokens = 200
     pricing = {
-        "anthropic/claude-opus-4-7": {"in": 0.015, "out": 0.075},      # per 1k tokens
         "anthropic/claude-sonnet-4-6": {"in": 0.003, "out": 0.015},
         "meta-llama/llama-3.3-70b-instruct": {"in": 0.00012, "out": 0.0003},
+        "google/gemma-2-27b-it": {"in": 0.00027, "out": 0.00027},
     }
     out: dict[str, Any] = {"n": n, "by_model": {}, "total_usd": 0.0}
     for m, p in pricing.items():

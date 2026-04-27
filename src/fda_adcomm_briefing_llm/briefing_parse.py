@@ -95,27 +95,39 @@ def classify_role(filename: str, link_text: str) -> str:
     return "unknown"
 
 
+def _is_briefing_pdf_url(canonical: str) -> bool:
+    """Match modern (/media/<id>/download) and legacy (/downloads/.../UCM<id>.pdf) FDA briefing PDFs."""
+    cl = canonical.lower()
+    if "/media/" in cl and "/download" in cl:
+        return True
+    if "/downloads/advisorycommittees/committeesmeetingmaterials/" in cl and cl.endswith(".pdf"):
+        return True
+    return False
+
+
 def _extract_briefing_links(html: str, base_for_relative: str) -> list[tuple[str, str]]:
     """Return (pdf_url, link_context) for each briefing PDF link in `html`.
 
-    Supports both live FDA pages (relative `/media/<id>/download`) and
-    Wayback-cached pages (rewritten `web.archive.org/web/<ts>/.../media/...`).
+    Supports modern (`/media/<id>/download`) and legacy
+    (`/downloads/AdvisoryCommittees/.../UCM<id>.pdf`) FDA URL conventions,
+    in both live and Wayback-cached pages.
     """
     soup = BeautifulSoup(html, "lxml")
     out: list[tuple[str, str]] = []
     seen: set[str] = set()
     for a in soup.select("a[href]"):
         href = a.get("href", "")
-        # Strip Wayback prefix for canonical comparison; preserve original
-        # for the actual download URL (Wayback serves PDFs reliably).
         canonical = href
         m = re.match(r"https?://web\.archive\.org/web/\d+[a-z_]*/(.+)", href)
         if m:
             canonical = m.group(1)
-        if "/media/" not in canonical.lower() or "/download" not in canonical.lower():
+        # Also handle path-only Wayback rewrites within a cached page.
+        m2 = re.match(r"/web/\d+[a-z_]*/(.+)", href)
+        if m2:
+            inner = m2.group(1)
+            canonical = inner if inner.startswith("http") else "https://" + inner.lstrip("/")
+        if not _is_briefing_pdf_url(canonical):
             continue
-        # Use canonical FDA URL for dedup, but keep the original (which may be
-        # the Wayback-prefixed form) for actual download.
         canonical_full = urljoin(FDA_BASE, canonical).split("?")[0].split("#")[0]
         if canonical_full in seen:
             continue
@@ -123,8 +135,6 @@ def _extract_briefing_links(html: str, base_for_relative: str) -> list[tuple[str
         ctx = _link_context(a)
         if "briefing" not in ctx.lower():
             continue
-        # Choose download URL: prefer the original (Wayback or live) since
-        # both serve the file. Live URLs are absolute via urljoin.
         if href.startswith("http"):
             download_url = href.split("?")[0].split("#")[0]
         else:
@@ -177,6 +187,12 @@ def _wayback_lookup(client: httpx.Client, url: str, year_hint: str = "") -> str 
     return snap.get("url")
 
 
+def _wayback_prefix_from(parent_wayback_url: str) -> str:
+    """Extract '/web/<ts>/' prefix from a Wayback URL for re-prefixing."""
+    m = re.match(r"(https?://web\.archive\.org/web/\d+[a-z_]*)/", parent_wayback_url)
+    return m.group(1) if m else "https://web.archive.org/web/2015"
+
+
 def find_briefing_pdfs(
     client: httpx.Client,
     meeting_url: str,
@@ -188,17 +204,25 @@ def find_briefing_pdfs(
 ) -> list[BriefingDoc]:
     """Scan a meeting announcement page for `/media/<id>/download` links.
 
-    Three-step fallback chain:
+    Four-step fallback chain:
       1. Try live `meeting_url`.
-      2. If empty, try `fallback_url` (typically the Wayback year-materials
-         page where the meeting was discovered — won't always have the
-         briefing PDFs but worth a quick check).
-      3. If still empty AND `use_wayback_fallback`, ask the Wayback Machine
-         availability API for a snapshot of `meeting_url` and parse that.
+      2. If empty AND `fallback_url` is a Wayback URL, construct
+         `<wayback-prefix>/<meeting_url>` and try that (covers legacy
+         meetings where canonical FDA URL is decommissioned but the
+         Wayback parent's timestamp is known good).
+      3. If empty, try `fallback_url` directly.
+      4. If still empty AND `use_wayback_fallback`, query Wayback
+         availability API for a snapshot of `meeting_url`.
     """
     docs = _fetch_briefings_from(client, meeting_url, meeting_id)
     if docs:
         return docs
+    if fallback_url and "web.archive.org" in fallback_url and meeting_url.startswith("http"):
+        prefix = _wayback_prefix_from(fallback_url)
+        wb_meeting_url = f"{prefix}/{meeting_url}"
+        docs = _fetch_briefings_from(client, wb_meeting_url, meeting_id)
+        if docs:
+            return docs
     if fallback_url:
         docs = _fetch_briefings_from(client, fallback_url, meeting_id)
         if docs:
@@ -329,6 +353,34 @@ def extract_and_cache(record: dict) -> dict:
     record["text_chars"] = len(text)
     record["status"] = "parsed"
     return record
+
+
+def detect_scanned_pdf(local_pdf_path: str | Path) -> bool:
+    """Return True if a PDF is likely scanned (image-only, OCR needed).
+
+    Heuristic: page count > 5 but extracted text < 500 chars/page average.
+    Used to flag candidates for LLM-OCR fallback before they enter the
+    n=20 oracle sample (which would be polluted by un-extractable content).
+    """
+    try:
+        from pdfminer.pdfparser import PDFParser
+        from pdfminer.pdfdocument import PDFDocument
+        from pdfminer.high_level import extract_text as _extract
+    except Exception:
+        return False
+    try:
+        with open(local_pdf_path, "rb") as f:
+            parser = PDFParser(f)
+            doc = PDFDocument(parser)
+            page_count = sum(1 for _ in doc.catalog.get("Pages", {}).resolve().get("Kids", [])) if doc.catalog else 0
+    except Exception:
+        page_count = 0
+    text = _extract(str(local_pdf_path)) or ""
+    if page_count >= 5 and len(text) < page_count * 500:
+        return True
+    if page_count == 0 and len(text) < 2000:
+        return True
+    return False
 
 
 def reclassify_role_from_text(record: dict) -> str:
