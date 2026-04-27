@@ -1,14 +1,14 @@
 {
-  "n_concern_labeled": 25,
-  "n_vote_labeled": 9,
-  "n_intersection": 2,
+  "n_concern_labeled": 69,
+  "n_vote_labeled": 11,
+  "n_intersection": 11,
   "confusion_table": {
-    "low_favorable": 0,
+    "low_favorable": 4,
     "low_unfavorable": 0,
-    "high_favorable": 1,
-    "high_unfavorable": 1
+    "high_favorable": 5,
+    "high_unfavorable": 2
   },
-  "roc_auc": 0.5,
-  "trigger1_pass_06": false,
-  "trigger1_decision": "MARGINAL or FAIL \u2014 consider negative writeup mode"
+  "roc_auc": 0.7222,
+  "trigger1_pass_06": true,
+  "trigger1_decision": "PASS \u2014 proceed to cross-section CAR"
 }

@@ -1,21 +1,21 @@
 {
-  "n_high": 16,
-  "n_low": 2,
-  "mean_high_pct": 0.804,
-  "mean_low_pct": 0.453,
-  "spread_long_low_short_high_pct": -0.351,
-  "t_stat": -0.099,
-  "newey_west_se_high": 1.9739,
-  "newey_west_se_low": 0.9405,
+  "n_high": 21,
+  "n_low": 7,
+  "mean_high_pct": 0.119,
+  "mean_low_pct": -6.883,
+  "spread_long_low_short_high_pct": -7.003,
+  "t_stat": -1.372,
+  "newey_west_se_high": 1.8163,
+  "newey_west_se_low": 2.7434,
   "high_95ci": [
-    -3.014,
-    5.607
+    -3.341,
+    4.081
   ],
   "low_95ci": [
-    -2.207,
-    3.113
+    -15.266,
+    0.872
   ],
-  "sharpe_event_window": -0.099,
+  "sharpe_event_window": -1.372,
   "deflated_sharpe_p": 0.0,
   "trigger2_pass": false,
   "bh_fdr_applied": false,

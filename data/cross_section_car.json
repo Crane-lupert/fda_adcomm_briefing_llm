@@ -1,16 +1,112 @@
 {
-  "n_events": 33,
-  "n_with_car": 18,
+  "n_events": 50,
+  "n_with_car": 28,
   "spread_summary": {
-    "n_low": 2,
-    "n_high": 16,
-    "mean_low_pct": 0.88,
-    "mean_high_pct": 1.158,
-    "spread_pct": -0.278,
-    "t_stat": -0.055,
+    "n_low": 7,
+    "n_high": 21,
+    "mean_low_pct": -6.277,
+    "mean_high_pct": 1.361,
+    "spread_pct": -7.637,
+    "t_stat": -1.894,
     "trigger2_pass": false
   },
   "events": [
+    {
+      "meeting_id": "2020-12-10-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2020-12-10",
+      "drug_name": "Pfizer-BioNTech COVID-19 Vaccine",
+      "sponsor_name": "Pfizer and BioNTech",
+      "ticker": "PFE",
+      "concern_label": "low",
+      "vote_outcome": "yes",
+      "car_vs_spy_pct": -3.97,
+      "xbi_ret_pct": 7.43,
+      "car_vs_xbi_pct": -11.4
+    },
+    {
+      "meeting_id": "2020-12-17-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2020-12-17",
+      "drug_name": "mRNA-1273",
+      "sponsor_name": "ModernaTX, Inc.",
+      "ticker": "MRNA",
+      "concern_label": "low",
+      "vote_outcome": "yes",
+      "car_vs_spy_pct": -20.47,
+      "xbi_ret_pct": 6.354,
+      "car_vs_xbi_pct": -26.824
+    },
+    {
+      "meeting_id": "2021-02-26-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2021-02-26",
+      "drug_name": "COVID-19 Vaccine Ad26.COV2.S",
+      "sponsor_name": "Janssen Biotech, Inc. (A Pharmaceutical Company of Johnson & Johnson)",
+      "ticker": "JNJ",
+      "concern_label": "low",
+      "vote_outcome": "yes",
+      "car_vs_spy_pct": -2.041,
+      "xbi_ret_pct": -9.301,
+      "car_vs_xbi_pct": 7.26
+    },
+    {
+      "meeting_id": "2021-06-10-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2021-06-10",
+      "drug_name": "Pfizer-BioNTech COVID-19 Vaccine",
+      "sponsor_name": "Pfizer",
+      "ticker": "PFE",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 0.679,
+      "xbi_ret_pct": 5.262,
+      "car_vs_xbi_pct": -4.583
+    },
+    {
+      "meeting_id": "2021-09-17-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2021-09-17",
+      "drug_name": "COMIRNATY",
+      "sponsor_name": "BioNTech SE and Pfizer Inc",
+      "ticker": "PFE",
+      "concern_label": "low",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 0.225,
+      "xbi_ret_pct": -0.351,
+      "car_vs_xbi_pct": 0.576
+    },
+    {
+      "meeting_id": "2021-10-26-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2021-10-26",
+      "drug_name": "COMIRNATY",
+      "sponsor_name": "Pfizer/BioNTech",
+      "ticker": "PFE",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 0.684,
+      "xbi_ret_pct": 1.258,
+      "car_vs_xbi_pct": -0.574
+    },
+    {
+      "meeting_id": "2022-04-06-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2022-04-06",
+      "drug_name": "Comirnaty",
+      "sponsor_name": "Pfizer Inc. for BioNTech Manufacturing GmbH",
+      "ticker": "PFE",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 6.767,
+      "xbi_ret_pct": -2.848,
+      "car_vs_xbi_pct": 9.615
+    },
+    {
+      "meeting_id": "2022-06-07-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2022-06-07",
+      "drug_name": "NVX-CoV2373",
+      "sponsor_name": "Novavax, Inc.",
+      "ticker": "NVAX",
+      "concern_label": "low",
+      "vote_outcome": "yes",
+      "car_vs_spy_pct": -19.441,
+      "xbi_ret_pct": -0.74,
+      "car_vs_xbi_pct": -18.701
+    },
     {
       "meeting_id": "2023-01-09-dermatologic-and-ophthalmic-drugs-advisory-committee-january-9-2023-d",
       "meeting_date": "2023-01-09",
@@ -32,8 +128,8 @@
       "concern_label": "high",
       "vote_outcome": "",
       "car_vs_spy_pct": 3.461,
-      "xbi_ret_pct": -4.989,
-      "car_vs_xbi_pct": 8.45
+      "xbi_ret_pct": -4.99,
+      "car_vs_xbi_pct": 8.451
     },
     {
       "meeting_id": "2023-02-15-anesthetic-and-analgesic-drug-products-advisory-committee-february-15",
@@ -144,6 +240,18 @@
       "car_vs_xbi_pct": 0.535
     },
     {
+      "meeting_id": "2023-10-31-cellular-tissue-and-gene-therapies-advisory-committee-announcement-an",
+      "meeting_date": "2023-10-31",
+      "drug_name": "exagamglogene autotemcel",
+      "sponsor_name": "Vertex Pharmaceuticals Inc.",
+      "ticker": "VRTX",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -0.48,
+      "xbi_ret_pct": 9.099,
+      "car_vs_xbi_pct": -9.579
+    },
+    {
       "meeting_id": "2023-11-17-pulmonary-allergy-drugs-advisory-committee-november-17-2023-pulmonary",
       "meeting_date": "2023-11-17",
       "drug_name": "Gefapixant",
@@ -152,8 +260,8 @@
       "concern_label": "high",
       "vote_outcome": "",
       "car_vs_spy_pct": -4.14,
-      "xbi_ret_pct": 8.204,
-      "car_vs_xbi_pct": -12.344
+      "xbi_ret_pct": 8.205,
+      "car_vs_xbi_pct": -12.345
     },
     {
       "meeting_id": "2024-03-15-oncologic-drugs-advisory-committee-march-15-2024-meeting-of-the",
@@ -174,7 +282,7 @@
       "sponsor_name": "Eli Lilly and Company",
       "ticker": "LLY",
       "concern_label": "high",
-      "vote_outcome": "",
+      "vote_outcome": "yes",
       "car_vs_spy_pct": 2.785,
       "xbi_ret_pct": 0.636,
       "car_vs_xbi_pct": 2.149
@@ -202,6 +310,18 @@
       "car_vs_spy_pct": 6.998,
       "xbi_ret_pct": -3.568,
       "car_vs_xbi_pct": 10.566
+    },
+    {
+      "meeting_id": "2024-11-21-cellular-tissue-and-gene-therapies-advisory-committee-announcement-an",
+      "meeting_date": "2024-11-21",
+      "drug_name": "ANDEXXA",
+      "sponsor_name": "AstraZeneca",
+      "ticker": "AZN",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 2.406,
+      "xbi_ret_pct": 7.645,
+      "car_vs_xbi_pct": -5.239
     },
     {
       "meeting_id": "2025-07-17-oncologic-drugs-advisory-committee-july-17-2025-meeting-of-the",
