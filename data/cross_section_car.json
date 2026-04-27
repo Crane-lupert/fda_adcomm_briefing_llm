@@ -1,15 +1,14 @@
 {
-  "n_events": 20,
-  "n_with_car": 8,
+  "n_events": 33,
+  "n_with_car": 18,
   "spread_summary": {
-    "n_low": 0,
-    "n_high": 8,
-    "mean_low": null,
-    "mean_high": null,
-    "spread": null,
-    "t_stat": null,
-    "trigger2_pass": false,
-    "note": "insufficient data on at least one side"
+    "n_low": 2,
+    "n_high": 16,
+    "mean_low_pct": 0.88,
+    "mean_high_pct": 1.158,
+    "spread_pct": -0.278,
+    "t_stat": -0.055,
+    "trigger2_pass": false
   },
   "events": [
     {
@@ -49,6 +48,42 @@
       "car_vs_xbi_pct": 24.925
     },
     {
+      "meeting_id": "2023-03-01-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2023-03-01",
+      "drug_name": "Abrysvo",
+      "sponsor_name": "Pfizer",
+      "ticker": "PFE",
+      "concern_label": "low",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -3.764,
+      "xbi_ret_pct": -1.557,
+      "car_vs_xbi_pct": -2.207
+    },
+    {
+      "meeting_id": "2023-03-22-peripheral-and-central-nervous-system-drugs-advisory-committee-march-",
+      "meeting_date": "2023-03-22",
+      "drug_name": "Qalsody",
+      "sponsor_name": "Biogen",
+      "ticker": "BIIB",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 1.305,
+      "xbi_ret_pct": -4.193,
+      "car_vs_xbi_pct": 5.498
+    },
+    {
+      "meeting_id": "2023-04-14-peripheral-and-central-nervous-system-drugs-advisory-committee-april-",
+      "meeting_date": "2023-04-14",
+      "drug_name": "Rexulti",
+      "sponsor_name": "Otsuka Pharmaceutical Company",
+      "ticker": "OTSKY",
+      "concern_label": "high",
+      "vote_outcome": "yes",
+      "car_vs_spy_pct": 1.481,
+      "xbi_ret_pct": 8.142,
+      "car_vs_xbi_pct": -6.661
+    },
+    {
       "meeting_id": "2023-04-28-oncologic-drugs-advisory-committee-april-28-2023-meeting-of-the",
       "meeting_date": "2023-04-28",
       "drug_name": "Lynparza",
@@ -59,6 +94,18 @@
       "car_vs_spy_pct": -0.492,
       "xbi_ret_pct": 2.45,
       "car_vs_xbi_pct": -2.942
+    },
+    {
+      "meeting_id": "2023-05-18-vaccines-and-related-biological-products-advisory-committee-announcem",
+      "meeting_date": "2023-05-18",
+      "drug_name": "Abrysvo",
+      "sponsor_name": "Pfizer, Inc.",
+      "ticker": "PFE",
+      "concern_label": "low",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 5.524,
+      "xbi_ret_pct": 2.411,
+      "car_vs_xbi_pct": 3.113
     },
     {
       "meeting_id": "2023-06-28-endocrinologic-and-metabolic-drugs-advisory-committee-june-28-2023-me",
@@ -97,6 +144,54 @@
       "car_vs_xbi_pct": 0.535
     },
     {
+      "meeting_id": "2023-11-17-pulmonary-allergy-drugs-advisory-committee-november-17-2023-pulmonary",
+      "meeting_date": "2023-11-17",
+      "drug_name": "Gefapixant",
+      "sponsor_name": "Merck Sharp & Dohme Corp.",
+      "ticker": "MRK",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -4.14,
+      "xbi_ret_pct": 8.204,
+      "car_vs_xbi_pct": -12.344
+    },
+    {
+      "meeting_id": "2024-03-15-oncologic-drugs-advisory-committee-march-15-2024-meeting-of-the",
+      "meeting_date": "2024-03-15",
+      "drug_name": "CARVYKTI",
+      "sponsor_name": "Janssen Biotech, Inc.",
+      "ticker": "JNJ",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -5.508,
+      "xbi_ret_pct": -1.725,
+      "car_vs_xbi_pct": -3.783
+    },
+    {
+      "meeting_id": "2024-06-10-peripheral-and-central-nervous-system-drugs-advisory-committee-june-1",
+      "meeting_date": "2024-06-10",
+      "drug_name": "Kisunla",
+      "sponsor_name": "Eli Lilly and Company",
+      "ticker": "LLY",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 2.785,
+      "xbi_ret_pct": 0.636,
+      "car_vs_xbi_pct": 2.149
+    },
+    {
+      "meeting_id": "2024-07-25-oncologic-drugs-advisory-committee-july-25-2024-meeting-of-the-o",
+      "meeting_date": "2024-07-25",
+      "drug_name": "IMFINZI",
+      "sponsor_name": "AstraZeneca UK Limited",
+      "ticker": "AZN",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 0.244,
+      "xbi_ret_pct": 1.518,
+      "car_vs_xbi_pct": -1.274
+    },
+    {
       "meeting_id": "2024-09-26-oncologic-drugs-advisory-committee-september-26-2024-meeting-of",
       "meeting_date": "2024-09-26",
       "drug_name": "Opdivo",
@@ -107,6 +202,30 @@
       "car_vs_spy_pct": 6.998,
       "xbi_ret_pct": -3.568,
       "car_vs_xbi_pct": 10.566
+    },
+    {
+      "meeting_id": "2025-07-17-oncologic-drugs-advisory-committee-july-17-2025-meeting-of-the",
+      "meeting_date": "2025-07-17",
+      "drug_name": "Blenrep",
+      "sponsor_name": "GlaxoSmithKline LLC",
+      "ticker": "GSK",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": -4.132,
+      "xbi_ret_pct": -0.333,
+      "car_vs_xbi_pct": -3.799
+    },
+    {
+      "meeting_id": "2025-07-18-psychopharmacologic-drugs-advisory-committee-july-18-2025-meeting-of-",
+      "meeting_date": "2025-07-18",
+      "drug_name": "Rexulti",
+      "sponsor_name": "Otsuka Pharmaceutical Company, Ltd.",
+      "ticker": "OTSKY",
+      "concern_label": "high",
+      "vote_outcome": "",
+      "car_vs_spy_pct": 2.232,
+      "xbi_ret_pct": -0.057,
+      "car_vs_xbi_pct": 2.289
     }
   ]
 }

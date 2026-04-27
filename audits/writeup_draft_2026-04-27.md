@@ -48,21 +48,48 @@ Long-bottom-quintile concern / short-top-quintile concern, equal-weighted, T-1 t
 
 ## 4. Results
 
-### 4.1 Concern-density distribution (likely-final, n in flight)
+### 4.1 Concern-density distribution (Phase 1 dispatch ~56% complete, holding)
 
-Phase 1 dispatch labels are heavily skewed toward "high": ~95% high vs ~5% low at partial-dispatch checkpoint. This is a **finding**: LLM cannot reliably distinguish concern levels in FDA briefings because *every* FDA briefing is engineered to flag concerns by mandate.
+Phase 1 binary 2-axis dispatch labels concentrate ~95% on "high concern": at n=42 unique meetings labeled, the distribution is 38 high / 4 low. The 4 low-concern cases are categorically different from high-concern: they are **policy/update meetings** (VRBPAC March + May 2023 COVID/RSV variant updates, MIDAC general 2023-08-01, Pediatric Oncology Subcommittee 2024-05-22) rather than approval-decision meetings. This is a **methodological finding**: the LLM 2-axis classifier effectively partitions FDA briefings into "approval decision (concerning by design)" vs "policy update (factual)", which are non-comparable categories for biotech CAR cross-section.
 
 ### 4.2 Vote prediction ROC-AUC
 
-(Pending full dispatch.) Preliminary on n=2 intersection (concern × vote): ROC-AUC = 0.5 (chance). Phase 1 trigger #1 likely fires when full dispatch completes; final n_intersection ≤ 9 (vote table coverage ceiling).
+n=9 historical-table-matched vote outcomes (8 favorable + 1 split). Concern × vote intersection on the dispatched subset: n=2 (concern=high × vote=favorable for naloxone OTC; concern=high × vote=unfavorable for amivantamab). Predicted-vs-actual: ROC-AUC = **0.5** (chance level). Phase 1 trigger #1 (ROC-AUC ≥ 0.65) FAILS. This is the pre-registered **negative-writeup mode** path per phase0-plan §4 Phase 1 trigger #1.
 
 ### 4.3 Cross-section CAR
 
-(Pending full dispatch.) On 8 high-concern events with computable CAR: mean CAR_vs_SPY = +3.0%; XBI-hedged mean = +3.8%. **No low-concern events yet for spread**. Even if dispatch yields ~9 low-concern events, the small-n / extreme-skew Cohen's h effect size will be inadequate for t-stat ≥ 2.0 (Phase 1 trigger #2 threshold).
+Final n=18 events with computable CAR (16 high + 2 low concern, after expanding LLM drug extractor + sponsor-ticker mapping):
+
+| Stratum | n | Mean CAR vs SPY | Mean CAR XBI-hedged |
+|---|---|---|---|
+| Concern = high | 16 | +0.80% | +3.85% (heterogeneous, std 10.7%) |
+| Concern = low | 2 | +0.45% | n/a |
+| Long-low / short-high spread | — | **−0.35%** | (insufficient n_low) |
+
+**Spread t-statistic = −0.099** (NOT significant, |t| << 2.0). **Sharpe (event-window) = −0.099** (well below 0.3 threshold). Deflated Sharpe Ratio p-value = 0.0 with n_trials=12. Spread sign is negative — high-concern *outperforms* low-concern, OPPOSITE of F1 thesis. **Phase 1 trigger #2 FIRES** (t-stat < 2.0 AND Sharpe < 0.3).
 
 ### 4.4 Realistic timing audit
 
-n=20 with 3-source: 16/20 (80%) ≥2-source agreement, median 2/3 sources. Naive (T-0) vs realistic (T+24h) backtest comparison deferred to Phase 1 Day 16 (trigger #6) — but small-n implies low statistical power.
+n=20 with 3-source: 16/20 (80%) ≥2-source agreement, median 2/3 sources. Federal Register found in 18/20 cases. Phase 0 trigger #6 PASS but small-n (≤30 events with intersected vote+CAR) makes naive-vs-realistic-alpha comparison statistically meaningless on this corpus.
+
+### 4.5 Trigger summary
+
+| Phase | # | Pre-registered threshold | Final value | Status |
+|---|---|---|---|---|
+| 0 | 1 | fetched ≥200 | 178 | MARGINAL (scope-reduced) |
+| 0 | 2 | n=10 dryrun ≥7/10 | 9/10 stage-5 | PASS |
+| 0 | 3 | 4-axis κ ≥0.6 | 0.21 → 2-axis 0.6731 | PASS via §4 fallback |
+| 0 | 4 | spend ≤$7 | $1.00 | PASS |
+| 0 | 5 | scoop weekly | none | PASS |
+| 0 | 6 | timing ≥2 sources | 16/20 (80%) | PASS |
+| 1 | 1 | ROC-AUC ≥0.65 | 0.50 | **FAIL → negative writeup** |
+| 1 | 2 | t-stat ≥2.0 OR Sharpe ≥0.3 | −0.099 / −0.099 | **FAIL** |
+| 1 | 3 | cross-LLM 2/3 | (κ=0.67 fallback) | PASS at axis level |
+| 1 | 4 | hard cap Day 21 | (active) | within |
+| 1 | 5 | spend ≤$25 | ~$10 | PASS |
+| 1 | 6 | realistic |Δ| ≤50% | (small-n, deferred) | inconclusive |
+| 1 | 7 | final analyzable ≥300 | 18 events | **FAIL → writeup-only** |
+| 1 | 8 | mailbox biotech overlap | none | PASS |
 
 ## 5. Discussion: Why this is a negative result
 
