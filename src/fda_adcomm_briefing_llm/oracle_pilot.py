@@ -193,5 +193,125 @@ def setup() -> dict:
     }
 
 
+def _parse_axis_response(content: str) -> dict[str, str]:
+    """Parse model output into 4-axis label dict. Returns {} on parse error."""
+    s = content.strip()
+    if s.startswith("```"):
+        s = s.split("```", 2)[1]
+        if s.startswith("json"):
+            s = s[4:]
+        s = s.strip().rstrip("`").strip()
+    try:
+        parsed = json.loads(s)
+    except (json.JSONDecodeError, ValueError):
+        return {}
+    return {k: parsed.get(k, "") for k in AXIS_DEFINITIONS.keys()}
+
+
+def dispatch(client, sample_path: Path = ORACLE_SAMPLE_PATH) -> dict[str, Any]:
+    """Day 6 dispatch: send each sample briefing through all 3 vendors.
+
+    Writes per-call response cache to data/cache/oracle_responses/<meeting>__<model>.json
+    Returns aggregate label tensor: { meeting_id: { model: { axis: value }}}
+    """
+    payload = json.loads(Path(sample_path).read_text(encoding="utf-8"))
+    models = payload["ensemble_models"]
+    records = payload["records"]
+    ORACLE_RESPONSE_DIR.mkdir(parents=True, exist_ok=True)
+
+    labels: dict[str, dict[str, dict[str, str]]] = {}
+    total_cost = 0.0
+    skipped = 0
+    for r in records:
+        mid = r["meeting_id"]
+        parsed_path = r.get("parsed_path")
+        if not parsed_path or not Path(parsed_path).exists():
+            skipped += 1
+            continue
+        text = Path(parsed_path).read_text(encoding="utf-8", errors="ignore")
+        prompt = build_oracle_prompt(text)
+        labels[mid] = {}
+        for model in models:
+            cache_key = f"{mid}__{model.replace('/', '_')}.json"
+            cache_path = ORACLE_RESPONSE_DIR / cache_key
+            if cache_path.exists() and cache_path.stat().st_size > 0:
+                try:
+                    cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                    labels[mid][model] = cached.get("axes", {})
+                    continue
+                except (json.JSONDecodeError, ValueError):
+                    pass
+            try:
+                resp = client.complete(model=model, prompt=prompt, max_tokens=300, temperature=0.0)
+            except Exception as e:
+                cache_path.write_text(json.dumps({"error": str(e)[:200]}), encoding="utf-8")
+                labels[mid][model] = {}
+                continue
+            content = resp.get("choices", [{}])[0].get("message", {}).get("content", "")
+            cost = float(resp.get("usage", {}).get("cost", 0))
+            total_cost += cost
+            axes = _parse_axis_response(content)
+            cache_path.write_text(
+                json.dumps({"axes": axes, "raw": content, "cost": cost}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            labels[mid][model] = axes
+    return {
+        "n_meetings_labeled": len(labels),
+        "n_skipped": skipped,
+        "models": models,
+        "total_cost_usd": round(total_cost, 4),
+        "labels": labels,
+    }
+
+
+def fleiss_kappa(labels: dict[str, dict[str, dict[str, str]]], axis: str) -> float:
+    """Compute Fleiss kappa across raters (models) for a single axis."""
+    items = []
+    for mid, by_model in labels.items():
+        rater_labels = [by_model.get(m, {}).get(axis, "") for m in by_model.keys()]
+        rater_labels = [v for v in rater_labels if v]
+        if len(rater_labels) >= 2:
+            items.append(rater_labels)
+    if not items:
+        return 0.0
+    categories = sorted({v for it in items for v in it})
+    n = len(items)
+    n_raters = len(items[0])
+    if n_raters < 2:
+        return 0.0
+    P_e_terms = []
+    for c in categories:
+        col = sum(it.count(c) for it in items) / (n * n_raters)
+        P_e_terms.append(col * col)
+    P_e = sum(P_e_terms)
+    P_i_list = []
+    for it in items:
+        score = sum(it.count(c) ** 2 for c in categories)
+        P_i = (score - n_raters) / (n_raters * (n_raters - 1))
+        P_i_list.append(P_i)
+    P_bar = sum(P_i_list) / n
+    if P_e >= 1.0:
+        return 1.0
+    return (P_bar - P_e) / (1 - P_e)
+
+
+def run_dispatch_and_kappa(client) -> dict[str, Any]:
+    """Day 6 entry: dispatch + compute kappa per axis + write manifest."""
+    res = dispatch(client)
+    kappas = {axis: fleiss_kappa(res["labels"], axis) for axis in AXIS_DEFINITIONS.keys()}
+    aggregate = sum(kappas.values()) / len(kappas) if kappas else 0.0
+    payload = {
+        "n_labeled": res["n_meetings_labeled"],
+        "models": res["models"],
+        "total_cost_usd": res["total_cost_usd"],
+        "kappa_per_axis": kappas,
+        "kappa_aggregate": round(aggregate, 4),
+        "trigger3_pass_4axis": aggregate >= 0.6,
+    }
+    M.write_oracle_kappa(payload)
+    return payload
+
+
 if __name__ == "__main__":
     print(json.dumps(setup(), indent=2, default=str))

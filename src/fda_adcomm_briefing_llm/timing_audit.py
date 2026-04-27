@@ -133,6 +133,56 @@ def _decode_pdf_date(raw: bytes) -> str:
         return ""
 
 
+FEDREG_BASE = "https://www.federalregister.gov/api/v1/documents.json"
+
+
+def fetch_federal_register_date(client: httpx.Client, meeting_date_iso: str, committee: str) -> str:
+    """Search Federal Register for the FDA AdComm meeting announcement.
+
+    FDA publishes a notice in FR ~30 days before each AdComm meeting.
+    We search by date window + agency=fda + committee keyword.
+    """
+    if not meeting_date_iso:
+        return ""
+    try:
+        meeting_dt = datetime.fromisoformat(meeting_date_iso)
+    except ValueError:
+        return ""
+    # Search 60 days before to 5 days after the meeting date.
+    from datetime import timedelta
+    pub_after = (meeting_dt - timedelta(days=60)).date().isoformat()
+    pub_before = (meeting_dt + timedelta(days=5)).date().isoformat()
+    keyword = committee.split()[0] if committee else "advisory committee"
+    params = {
+        "conditions[agencies][]": "food-and-drug-administration",
+        "conditions[publication_date][gte]": pub_after,
+        "conditions[publication_date][lte]": pub_before,
+        "conditions[term]": f"{keyword} advisory committee meeting",
+        "fields[]": "publication_date",
+        "per_page": 5,
+    }
+    try:
+        resp = client.get(FEDREG_BASE, params=params, timeout=20.0)
+    except httpx.RequestError:
+        return ""
+    if resp.status_code != 200:
+        return ""
+    try:
+        data = resp.json()
+    except ValueError:
+        return ""
+    results = data.get("results", [])
+    if not results:
+        return ""
+    pub = results[0].get("publication_date", "")
+    if pub:
+        try:
+            return datetime.fromisoformat(pub).replace(tzinfo=timezone.utc).isoformat()
+        except ValueError:
+            return ""
+    return ""
+
+
 def consensus(record: TimingRecord, *, tolerance_days: int = 2) -> tuple[int, str]:
     """Count how many of the 3 sources agree within `tolerance_days`.
 
@@ -169,14 +219,18 @@ def audit_meeting(client: httpx.Client, meeting_record: dict, briefing_paths: li
     pub, mod = fetch_html_timestamps(client, meeting_record.get("page_url", ""))
     rec.fda_html_published_iso = pub
     rec.fda_html_modified_iso = mod
-    # First parseable PDF dates
     for p in briefing_paths:
         c_iso, m_iso = extract_pdf_timestamps(p)
         if c_iso:
             rec.pdf_creation_iso = c_iso
             rec.pdf_mod_iso = m_iso
             break
-    # Federal Register left as a Day 5 deliverable (different API).
+    # Source (iii) Federal Register
+    rec.federal_register_iso = fetch_federal_register_date(
+        client,
+        meeting_record.get("meeting_date", ""),
+        meeting_record.get("committee", ""),
+    )
     rec.sources_agreeing, rec.consensus_iso = consensus(rec)
     rec.status = "audited" if rec.sources_agreeing >= 2 else "insufficient"
     return rec
