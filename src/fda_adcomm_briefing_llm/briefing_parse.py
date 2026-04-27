@@ -195,9 +195,73 @@ def text_hash_path(meeting_id: str, role: str) -> Path:
     return PARSED_CACHE / f"{meeting_id}__{role}.txt"
 
 
-def parse_pdf_stub(local_pdf_path: str) -> str:
-    """Stub for Day 2-3. Will use pdfminer.six high_level.extract_text()."""
-    return ""
+def extract_text(local_pdf_path: str | Path, *, max_chars: int = 2_000_000) -> str:
+    """Extract text from a PDF via pdfminer.six. Returns up to `max_chars`.
+
+    Imports pdfminer lazily because it pulls in cryptography (~5s import time)
+    and we only need it on the parse pass — the discovery / download pass
+    runs daemon-free without it.
+    """
+    from pdfminer.high_level import extract_text as _pdfminer_extract
+    text = _pdfminer_extract(str(local_pdf_path))
+    return text[:max_chars] if text else ""
+
+
+def text_cache_path(meeting_id: str, role: str, url_hash: str) -> Path:
+    PARSED_CACHE.mkdir(parents=True, exist_ok=True)
+    return PARSED_CACHE / f"{meeting_id}__{role}__{url_hash}.txt"
+
+
+def extract_and_cache(record: dict) -> dict:
+    """Extract a downloaded briefing's text and write to PARSED_CACHE.
+
+    Idempotent: returns existing cache content if present and non-empty.
+    Updates `record` in place with text_chars + parsed_path + status.
+    """
+    local = record.get("local_path")
+    if not local or not Path(local).exists():
+        record["status"] = "no_pdf"
+        return record
+    url_hash = hashlib.sha1(record["pdf_url"].encode("utf-8")).hexdigest()[:12]
+    cache = text_cache_path(record["meeting_id"], record["role"], url_hash)
+    if cache.exists() and cache.stat().st_size > 0:
+        record["parsed_path"] = str(cache)
+        record["text_chars"] = cache.stat().st_size
+        record["status"] = "parsed_cached"
+        return record
+    try:
+        text = extract_text(local)
+    except Exception as e:
+        record["status"] = f"parse_error:{type(e).__name__}"
+        return record
+    if not text:
+        record["status"] = "empty_text"
+        return record
+    cache.write_text(text, encoding="utf-8")
+    record["parsed_path"] = str(cache)
+    record["text_chars"] = len(text)
+    record["status"] = "parsed"
+    return record
+
+
+def reclassify_role_from_text(record: dict) -> str:
+    """Re-derive role by inspecting the first 3000 chars of parsed text.
+
+    FDA-prepared briefings invariably open with 'FDA Briefing Document',
+    'Memorandum', or have an FDA letterhead phrase. Sponsor briefings open
+    with the company name + 'Briefing Document' / 'Briefing Package'.
+    """
+    parsed = record.get("parsed_path")
+    if not parsed or not Path(parsed).exists():
+        return record.get("role", "unknown")
+    head = Path(parsed).read_text(encoding="utf-8", errors="ignore")[:3000].lower()
+    if "fda briefing document" in head or "memorandum" in head[:500] or "fda staff" in head[:1500]:
+        return "fda_prepared"
+    if "sponsor briefing" in head or "applicant briefing" in head:
+        return "sponsor"
+    if "briefing document" in head and any(w in head[:500] for w in ("inc.", "corporation", "pharmaceuticals", "ltd.", "biosciences", "therapeutics")):
+        return "sponsor"
+    return record.get("role", "joint")
 
 
 def section_extract(text: str, axis: str) -> list[str]:
