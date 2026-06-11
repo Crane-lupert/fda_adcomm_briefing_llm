@@ -30,3 +30,9 @@ RESUMABLE.md
 ABANDONED.md
 checkpoints/
 .streamlit/secrets.toml
+
+# Added 2026-06-11 ??exclude Claude Code sensitive runtime (keep skills/hooks tracked)
+.claude/settings.json
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
