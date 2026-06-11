@@ -133,7 +133,7 @@ Phase 0 말 Stage 3 시점에 "이 결과가 product-valuable 한가?" 질문이
 sunk-cost 합리화로 한 단계씩 더. 결과적으로 thesis 근본 오류는 phase 2.5 에 가서야 표면화.
 - retrospective: `audits/2026-04-25-mirosalmon-abandon-retrospective.md` §4.6
 
-### ❌ 실패 사례 (input drift / framework gap) — activist-intent-llm (Project Y, 2026-04-26)
+### ❌ 실패 사례 (input drift / framework gap) — <private-project-Y> (Project Y, 2026-04-26)
 18 시간 single-burst execution. CLAUDE.md 에 abandon criteria 5개 선언했으나 모두 *output
 layer*: n<3000, κ<0.5, CI∋0+regime null, budget>$25, short-side infeasible. 실제 실패는
 *input layer* — sample availability (20K → 257 = 1.3%), rater methodology (single
@@ -145,10 +145,10 @@ EOD" 평가 시점이 모호해 명시 발화 X, κ=0.52 ≥ 0.5 라 #2 발화 X
 - 교훈: data-validity trigger 가 abandon criteria 의 별도 category 여야 함 (위 §3 분배에
   추가됨). Y 는 framework 의 필요 조건 검증 사례 — 사전 등록한 trigger 만으로는 input
   invalidation 사각지대 발생.
-- retrospective: `audits/2026-04-26-activist-intent-llm-killed-postmortem.md`
+- retrospective: `audits/2026-04-26-<private-project-Y>-killed-postmortem.md`
 
 대비 포인트:
-| | sin-controversy-pilot | mirosalmon | activist-intent-llm (Y) |
+| | sin-controversy-pilot | mirosalmon | <private-project-Y> (Y) |
 |---|---|---|---|
 | Kill 기준 사전 명시 | 단일 metric, 숫자 임계 | 약하게 정의 | 5 trigger 선언, but 모두 output-layer |
 | Timebox | 2 일 hard | 없음 (phase-by-phase) | 2 weeks scope, 18h burst |
@@ -162,6 +162,6 @@ EOD" 평가 시점이 모호해 명시 발화 X, κ=0.52 ≥ 0.5 라 #2 발화 X
 - `templates/reference-validation-checklist.md` §4, §4.5
 - `skills/drift-watchdog/SKILL.md` — Rule 24 (drift 2x 자동 교정 phase) 과 결합
 - `audits/2026-04-25-mirosalmon-abandon-retrospective.md` §4.6 — output drift 실패
-- `audits/2026-04-26-activist-intent-llm-killed-postmortem.md` — input drift 실패 + framework gap
+- `audits/2026-04-26-<private-project-Y>-killed-postmortem.md` — input drift 실패 + framework gap
 - `audits/2026-04-25-sin-controversy-pilot-abandon-retrospective.md` — 성공 사례
 - `docs/principles.md` §6.8 (Data Validity Contracts)
