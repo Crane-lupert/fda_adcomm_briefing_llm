@@ -10,8 +10,8 @@ version: 1.1.0
 > 연구/프로덕트 프로젝트에서 Phase 를 거치며 go 기준 (이 신호 이상이면 진행) 은 보통 명시되지만, **kill 기준 (이 신호 이하면 중단)** 은 생략되기 쉽다. 그 결과 Phase 0→1→2→2.5 로 sunk cost 가 누적되고, 근본 premise 재질문은 외부 pressure 없이는 발생하지 않는다.
 >
 > 근거:
-> - [audits/2026-04-25-mirosalmon-abandon-retrospective.md](../../audits/2026-04-25-mirosalmon-abandon-retrospective.md) §4.6 — output drift 실패
-> - [audits/2026-04-26-activist-intent-llm-killed-postmortem.md](../../audits/2026-04-26-activist-intent-llm-killed-postmortem.md) — input drift 실패 (framework gap → data-validity category 추가)
+> - audit reference: output drift failure case (private)
+> - audit reference: input drift failure case — framework gap → data-validity category added (private)
 
 ## 언제 사용하는가
 

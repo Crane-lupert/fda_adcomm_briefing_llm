@@ -27,7 +27,11 @@ from bs4 import BeautifulSoup
 
 from . import manifest as M
 
-USER_AGENT = "fda-adcomm-briefing-llm research / contact: fawkes4700@gmail.com"
+import os
+USER_AGENT = os.environ.get(
+    "FDA_USER_AGENT",
+    "fda-adcomm-briefing-llm research / contact: research@example.com",
+)
 
 
 @dataclass

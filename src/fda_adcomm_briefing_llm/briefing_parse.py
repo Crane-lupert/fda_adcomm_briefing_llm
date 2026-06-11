@@ -31,7 +31,11 @@ PDF_DIR = REPO_ROOT / "data" / "briefing_pdf"
 PARSED_CACHE = REPO_ROOT / "data" / "cache" / "parsed"
 
 FDA_BASE = "https://www.fda.gov"
-USER_AGENT = "fda-adcomm-briefing-llm research / contact: fawkes4700@gmail.com"
+import os
+USER_AGENT = os.environ.get(
+    "FDA_USER_AGENT",
+    "fda-adcomm-briefing-llm research / contact: research@example.com",
+)
 DEFAULT_RATE_SLEEP_SEC = 0.7
 
 BRIEFING_LINK_PATTERNS = [

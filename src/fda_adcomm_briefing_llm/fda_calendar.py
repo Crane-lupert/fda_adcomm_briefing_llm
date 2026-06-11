@@ -55,7 +55,11 @@ KNOWN_OTHER_AC_SLUGS = (
     "tobacco-products-scientific-advisory-committee",
 )
 
-USER_AGENT = "fda-adcomm-briefing-llm research / contact: fawkes4700@gmail.com"
+import os
+USER_AGENT = os.environ.get(
+    "FDA_USER_AGENT",
+    "fda-adcomm-briefing-llm research / contact: research@example.com",
+)
 DEFAULT_RATE_SLEEP_SEC = 0.7  # ~1.4 req/s
 
 # Years targeted for first pass (2023-2026 are on live FDA URLs; 2010-2022
