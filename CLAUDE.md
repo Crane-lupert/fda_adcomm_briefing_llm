@@ -2,7 +2,7 @@
 
 > FDA Advisory Committee briefing document (FDA staff 가 약 우려 자세히 적은 자유 텍스트, AdComm 회의 며칠 전 공개) LLM 으로 *concern density* 분류 → committee voting outcome 예측 → biotech sponsoring firm CAR 정량화. Y-replacement portfolio 의 **event-driven biotech** weapon, launched 2026-04-27. **daemon-free** (Gate F ✓).
 >
-> Reference validation: `d:/vscode/meta-harness/audits/2026-04-27-fda-adcomm-briefing-reference-validation.md`. Phase 0 plan: `d:/vscode/meta-harness/audits/2026-04-27-project-fda-adcomm-phase0-plan.md`. Overnight prompt: `d:/vscode/meta-harness/audits/2026-04-27-project-fda-adcomm-overnight-start-prompt.md`.
+> Reference validation: `<internal>/meta-harness/audits/2026-04-27-fda-adcomm-briefing-reference-validation.md`. Phase 0 plan: `<internal>/meta-harness/audits/2026-04-27-project-fda-adcomm-phase0-plan.md`. Overnight prompt: `<internal>/meta-harness/audits/2026-04-27-project-fda-adcomm-overnight-start-prompt.md`.
 
 ---
 
@@ -26,7 +26,7 @@ FDA AdComm briefing PDF 의 *concern density* (FDA staff 의 우려 표현 빈�
 - Atomic IO: `shared_utils.atomic_io.atomic_write_json + FileLock` (commit `f4719d1`)
 - **SEC daemon 사용 X** (Gate F ✓). filer_ontology 도 미사용 (FDA sponsor → ticker mapping 별도)
 - 체크포인트: 매일 08:00 / 20:00 KST `portfolio-coordination/checkpoints/<date>/fda-adcomm.md`
-- Mailbox: `D:/vscode/portfolio-coordination/mailbox/fda_adcomm_briefing_llm/`
+- Mailbox: `<internal>/portfolio-coordination/mailbox/fda_adcomm_briefing_llm/`
 
 ---
 
@@ -100,10 +100,10 @@ Y kill 의 18시간 single-burst 패턴 회피 — daily checkpoint + self-audit
 
 QR Scout 멤버 간 파일 메시지 버스. 가입 사유: shared-utils + buy-side weapon 목적 동일 + cross-repo coordination (X/β2 와 biotech overlap test).
 
-- Inbox: `D:/vscode/portfolio-coordination/mailbox/fda_adcomm_briefing_llm/`
-- 절차: `D:/vscode/portfolio-coordination/mailbox/SCHEMA.md`
+- Inbox: `<internal>/portfolio-coordination/mailbox/fda_adcomm_briefing_llm/`
+- 절차: `<internal>/portfolio-coordination/mailbox/SCHEMA.md`
 - 자동 감지: SessionStart + UserPromptSubmit hook
-- 가입 5단계: `d:/vscode/meta-harness/templates/qr-scout-mailbox-onboarding.md`
+- 가입 5단계: `<internal>/meta-harness/templates/qr-scout-mailbox-onboarding.md`
 
 처리: 응답 도입부 "📬 처리: N건" (0건 생략). 발신: `mailbox/<target>/<ISO>-fda_adcomm_briefing_llm-<slug>.md`. **금지**: secret / .env / API key.
 
@@ -139,7 +139,7 @@ QR Scout 멤버 간 파일 메시지 버스. 가입 사유: shared-utils + buy-s
 - [ ] Paper draft 8-12p (SSRN, Nature 2023 / JAMA 2807050 extension positioning)
 - [ ] Interview demo 5분 + CV/LinkedIn 1-line
 
-**close 경로별** (`d:/vscode/meta-harness/reports/`):
+**close 경로별** (`<internal>/meta-harness/reports/`):
 - Success → `{{YYYY-MM-DD}}-fda-adcomm-paper-practical.md`
 - Mechanical kill → `{{YYYY-MM-DD}}-fda-adcomm-postmortem.md`
 - Timing audit fail → ABANDONED.md + scope reduction proposal

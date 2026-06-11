@@ -73,6 +73,6 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Integration with meta-harness
 
-- This skill is installed at `d:\vscode\meta-harness\skills\karpathy-guidelines\SKILL.md` (this file).
+- This skill is installed at `<internal>/meta-harness/skills\karpathy-guidelines\SKILL.md` (this file).
 - All new target projects registered in `targets.yaml` should copy this skill into `<target>/.claude/skills/karpathy-guidelines/SKILL.md` OR reference via `@import` in their CLAUDE.md.
 - Audit checklist item (see `docs/principles.md` §7): every project CLAUDE.md must link to this skill.

@@ -109,7 +109,7 @@ Trigger 발화는 **부정적** 이 아니라 **정보**. 발화했는데도 "�
 
 ## 설치
 
-- 이 파일: `d:\vscode\meta-harness\skills\abandon-criteria\SKILL.md`
+- 이 파일: `<internal>/meta-harness/skills\abandon-criteria\SKILL.md`
 - 신규 repo 에 `<repo>/.claude/skills/abandon-criteria/SKILL.md` 로 복사
 - `templates/reference-validation-checklist.md` §4 (Phase 별 abandon criteria) + §4.5 (data validity contracts) 와 연동
 

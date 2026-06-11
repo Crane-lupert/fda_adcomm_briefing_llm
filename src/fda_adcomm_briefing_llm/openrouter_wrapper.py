@@ -18,7 +18,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-_COORD_SHARED = Path("D:/vscode/portfolio-coordination/shared-utils")
+_COORD_SHARED = Path("<internal>/portfolio-coordination/shared-utils")
 if str(_COORD_SHARED) not in sys.path:
     sys.path.insert(0, str(_COORD_SHARED))
 

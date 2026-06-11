@@ -101,7 +101,7 @@ scale/scope/metric 의 변화가 **누적 2x** 이상이면 자동 교정 phase 
 
 ## 설치
 
-- 이 파일은 `d:\vscode\meta-harness\skills\drift-watchdog\SKILL.md` 에 위치.
+- 이 파일은 `<internal>/meta-harness/skills\drift-watchdog\SKILL.md` 에 위치.
 - 신규 research/product repo 생성 시 `<repo>/.claude/skills/drift-watchdog/SKILL.md` 로 복사 OR `@import` 로 reference.
 - audit `_TEMPLATE.md` 에 위 Phase 감사 통합 블록이 포함돼야 한다.
 
